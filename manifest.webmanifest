@@ -1,0 +1,18 @@
+{
+  "name": "Level Up RPG",
+  "short_name": "Level Up",
+  "description": "A real-life habit and quest RPG.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10151f",
+  "theme_color": "#111a28",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

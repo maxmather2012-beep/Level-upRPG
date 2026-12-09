@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level Up RPG</title>
+<style>
+:root{--bg:#10151f;--panel:#1a2432;--panel2:#222f40;--text:#f3f6fb;--muted:#a9b7c8;--green:#59d49a;--gold:#ffd166;--line:#334255}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111a28,#0d1119);color:var(--text);font:16px system-ui, sans-serif}
+main{max-width:760px;margin:auto;padding:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+h1,h2,p{margin-top:0}h1{font-size:25px;margin-bottom:4px}.muted{color:var(--muted);font-size:13px}
+.hero{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;background:linear-gradient(130deg,#243b50,#192636)}
+.avatar{font-size:76px;text-align:center;background:#ffffff12;border-radius:16px;padding:10px}.level{font-size:30px;font-weight:800}.bar{height:11px;background:#101923;border-radius:20px;overflow:hidden;margin:8px 0}.fill{height:100%;background:var(--green);width:0}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:var(--panel2);padding:7px 10px;border-radius:30px;font-size:13px}
+.quest{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.quest:last-child{border:0}.quest input{width:20px;height:20px;accent-color:var(--green)}.qtext{flex:1}.xp{color:var(--green);font-weight:700;font-size:14px}
+button,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+.characters{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px}.character{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}.character .face{font-size:38px}.character.selected{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}.character.locked{opacity:.5}
+input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#101923;color:var(--text);font:inherit}
+footer{color:var(--muted);font-size:12px;line-height:1.5;padding:8px 2px}
+@media(max-width:480px){.hero{grid-template-columns:88px 1fr}.avatar{font-size:55px}.level{font-size:25px}}
+</style>
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111a28">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  });
+}
+</script>
+</head>
+<body><main>
+<header><h1>⚔️ LEVEL UP RPG</h1><div class="muted">Build real-life habits. Earn XP. Unlock characters.</div></header>
+<section class="card hero">
+ <div class="avatar" id="avatar">🧑‍🚀</div>
+ <div><div class="muted" id="rank">ROOKIE</div><div class="level" id="level">LEVEL 1</div>
+ <div><strong id="totalxp">0 XP</strong> <span class="muted" id="nextxp">· 0/100 to next level</span></div>
+ <div class="bar"><div class="fill" id="progress"></div></div><div class="muted" id="characterName">Space Rookie</div></div>
+</section>
+<div class="stats"><span class="pill" id="doneCount">0/6 daily quests</span><span class="pill" id="streak">🔥 0-day streak</span><span class="pill" id="saved">✓ Saved on this device</span></div>
+<section class="card"><h2>Daily challenges</h2><p class="muted">These core challenges stay the same every day. Check them off as you complete them.</p><div id="quests"></div></section>
+<section class="card"><h2>🎲 Daily bonus challenge</h2><div id="bonusName" style="font-size:18px;font-weight:700;margin:5px 0 12px"></div><label class="quest"><input type="checkbox" id="bonusCheck"><span class="qtext">Complete today's bonus challenge</span><span class="xp">+25 XP</span></label><p class="muted" id="bonusNote"></p></section>
+<section class="card"><h2>🧙 Character collection</h2><p class="muted">Unlock new characters as your total XP grows. Select any character you've unlocked.</p><div class="characters" id="characters"></div></section>
+<section class="card"><h2>➕ Custom challenge</h2><input id="customName" type="text" maxlength="70" placeholder="Add a personal challenge"><p style="margin:10px 0 0"><button id="addCustom">Complete custom challenge (+10 XP)</button></p><div class="muted" style="margin-top:8px">Custom challenges award XP once per day.</div></section>
+<section class="card"><h2>Progress</h2><div id="history" class="muted">Your daily activity will appear here.</div><p style="margin:12px 0 0"><button id="resetToday">Reset today's checkmarks</button></p></section>
+<footer>Your progress is saved in this browser on this device using local storage. It won't automatically sync to another device or browser. Keep workouts comfortable, take rest days, and treat cool showers as optional. No extreme cold or appearance-changing face exercises are needed. This app is a habit tracker, not a measure of your worth.</footer>
+</main>
+<script>
+const core=[
+ {name:"Complete your homework or study for 20 minutes",xp:20,tag:"Mind"},
+ {name:"Do a comfortable workout or sports practice",xp:20,tag:"Fitness"},
+ {name:"Do a short strength session or mobility routine",xp:15,tag:"Fitness"},
+ {name:"Complete your hygiene / grooming routine",xp:10,tag:"Self-care"},
+ {name:"Take a comfortable cool rinse (optional)",xp:10,tag:"Discipline"},
+ {name:"Get ready for tomorrow: pack your bag and plan",xp:10,tag:"Discipline"}
+];
+const bonuses=[
+ ["Try a new skill for 15 minutes","Learning something new counts. Keep it enjoyable."],
+ ["Tidy one small area for 10 minutes","Choose a desk, shelf, or part of your room."],
+ ["Read for 15 minutes","Any book or topic you enjoy."],
+ ["Practice a sport skill for 15 minutes","Keep it age-appropriate and take breaks."],
+ ["Do a kind thing for someone","A small helpful action counts."],
+ ["Take a screen break and spend time outside","No need to turn it into a workout."],
+ ["Write down one thing you learned today","A sentence is enough."]
+];
+const characters=[
+ {name:"Space Rookie",emoji:"🧑‍🚀",rank:"ROOKIE",min:1},
+ {name:"Forest Ranger",emoji:"🧝",rank:"RANGER",min:3},
+ {name:"Shadow Ninja",emoji:"🥷",rank:"NINJA",min:5},
+ {name:"Storm Knight",emoji:"⚔️",rank:"KNIGHT",min:7},
+ {name:"Dragon Guardian",emoji:"🐉",rank:"GUARDIAN",min:10},
+ {name:"Arcane Mage",emoji:"🧙",rank:"MASTER",min:13},
+ {name:"Golden Champion",emoji:"👑",rank:"LEGEND",min:16},
+ {name:"Cosmic Titan",emoji:"🦾",rank:"MYTHIC",min:20}
+];
+const key="levelUpRPG_v1";
+const today=()=>new Date().toLocaleDateString("en-CA");
+const dayIndex=()=>Math.floor(new Date(new Date().toDateString()).getTime()/86400000);
+let state=JSON.parse(localStorage.getItem(key)||"{}");
+state.totalXP=state.totalXP||0;state.days=state.days||{};state.selected=state.selected||"Space Rookie";
+function save(){localStorage.setItem(key,JSON.stringify(state));}
+function level(){return Math.floor(state.totalXP/100)+1}
+function daily(){let d=today();if(!state.days[d])state.days[d]={checks:[],bonus:false,custom:false};return state.days[d]}
+function dailyXP(d){return core.reduce((s,q,i)=>s+(d.checks.includes(i)?q.xp:0),0)+(d.bonus?25:0)+(d.custom?10:0)}
+function bonus(){return bonuses[((dayIndex()%bonuses.length)+bonuses.length)%bonuses.length]}
+function render(){
+ let lv=level(),char=characters.filter(c=>lv>=c.min).slice(-1)[0],d=daily(),earned=dailyXP(d),b=bonus();
+ document.getElementById("avatar").textContent=char.emoji;document.getElementById("rank").textContent=char.rank;
+ document.getElementById("level").textContent="LEVEL "+lv;document.getElementById("totalxp").textContent=state.totalXP+" XP";
+ document.getElementById("nextxp").textContent="· "+(state.totalXP%100)+"/100 to next level";
+ document.getElementById("progress").style.width=(state.totalXP%100)+"%";document.getElementById("characterName").textContent=state.selected===char.name?char.name:char.name+" · highest unlocked";
+ document.getElementById("doneCount").textContent=(d.checks.length+(d.bonus?1:0)+(d.custom?1:0))+"/8 challenges";
+ document.getElementById("bonusName").textContent=b[0];document.getElementById("bonusNote").textContent=b[1];
+ document.getElementById("bonusCheck").checked=d.bonus;
+ document.getElementById("quests").innerHTML=core.map((q,i)=>`<label class="quest"><input type="checkbox" data-i="${i}" ${d.checks.includes(i)?"checked":""}><span class="qtext">${q.name}<br><span class="muted">${q.tag}</span></span><span class="xp">+${q.xp} XP</span></label>`).join("");
+ document.querySelectorAll("[data-i]").forEach(el=>el.addEventListener("change",e=>{let i=+e.target.dataset.i,was=d.checks.includes(i);d.checks=was?d.checks.filter(x=>x!==i):[...d.checks,i];state.totalXP+=was?-core[i].xp:core[i].xp;save();render();}));
+ document.getElementById("bonusCheck").onchange=e=>{if(d.bonus!==e.target.checked){d.bonus=e.target.checked;state.totalXP+=e.target.checked?25:-25;save();render();}};
+ document.getElementById("characters").innerHTML=characters.map(c=>{let unlocked=lv>=c.min;return `<button class="character ${unlocked?"":"locked"} ${state.selected===c.name?"selected":""}" data-char="${c.name}" ${unlocked?"":"disabled"}><div class="face">${c.emoji}</div><strong>${c.name}</strong><div class="muted">${unlocked?"Unlocked":"Unlock at level "+c.min}</div></button>`}).join("");
+ document.querySelectorAll("[data-char]").forEach(el=>el.onclick=()=>{state.selected=el.dataset.char;save();render();});
+ let dates=Object.keys(state.days).sort().reverse().slice(0,5);
+ document.getElementById("history").innerHTML=dates.length?dates.map(date=>`${date}: ${dailyXP(state.days[date])} XP`).join("<br>"):"No completed challenges yet.";
+}
+document.getElementById("addCustom").onclick=()=>{let name=document.getElementById("customName").value.trim();if(!name)return;let d=daily();if(d.custom)return alert("You've already claimed today's custom challenge XP.");d.custom=true;state.totalXP+=10;document.getElementById("customName").value="";save();render();};
+document.getElementById("resetToday").onclick=()=>{let d=daily(),earned=dailyXP(d);state.totalXP=Math.max(0,state.totalXP-earned);state.days[today()]={checks:[],bonus:false,custom:false};save();render();};
+let lastDate=today();setInterval(()=>{if(today()!==lastDate){lastDate=today();render();}},30000);
+render();
+</script></body></html>
